@@ -85,7 +85,13 @@ def get_downstream_args():
     parser.add_argument('--verbose', action='store_true', help='Print model infomation')
     parser.add_argument('--disable_cudnn', action='store_true', help='Disable CUDNN')
     
+    # zipformer related
     parser.add_argument('--zipformer_version', default="95m", type=str)
+    parser.add_argument('--zipformer_layer_wise', action='store_true', help="Use the layerwise feature")
+    parser.add_argument('--zipformer_repeat_feature', action='store_true', help="Repeat the features")
+    
+    # wavlm MVQ related
+    parser.add_argument('--wavlm_version', default="base", type=str)
 
     args = parser.parse_args()
     backup_files = []
