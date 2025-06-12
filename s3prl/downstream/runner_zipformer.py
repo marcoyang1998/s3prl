@@ -3,6 +3,8 @@ import sys
 import math
 import glob
 import uuid
+import time
+import logging
 import shutil
 import random
 import tempfile
@@ -90,9 +92,9 @@ class Runner():
         self.config = config
         self.init_ckpt = torch.load(self.args.init_ckpt, map_location='cpu') if self.args.init_ckpt else {}
 
-        self.upstream = self._get_upstream()
-        self.featurizer = self._get_featurizer()
-        self.downstream = self._get_downstream()
+        self.upstream = self._get_upstream() # feature extraction, the model itself
+        self.featurizer = self._get_featurizer() # either weight combine or use the last hidden state
+        self.downstream = self._get_downstream() # the downstream task decoder
         self.all_entries = [self.upstream, self.featurizer, self.downstream]
 
 
@@ -137,6 +139,14 @@ class Runner():
             from expert import UpstreamExpert
             Upstream = UpstreamExpert
             ckpt_path = os.path.join(filepath, self.args.upstream_model_name)
+        elif self.args.upstream == "zipformer":
+            from upstream.zipformer.expert import ZipformerUpstreamExpert
+            Upstream = ZipformerUpstreamExpert
+            ckpt_path = self.args.upstream_ckpt
+        elif self.args.upstream == "wavlm_mvq":
+            from upstream.wavlm_mvq.expert import WavlmMvqUpstreamExpert
+            Upstream = WavlmMvqUpstreamExpert
+            ckpt_path = self.args.upstream_ckpt
         else:
             Upstream = getattr(hub, self.args.upstream)
             ckpt_path = self.args.upstream_ckpt
@@ -146,11 +156,26 @@ class Runner():
             torch.distributed.barrier()
             upstream_refresh = False
 
-        model = Upstream(
-            ckpt = ckpt_path,
-            model_config = self.args.upstream_model_config,
-            refresh = upstream_refresh,
-        ).to(self.args.device)
+        if self.args.upstream == "zipformer":
+            model = Upstream(
+                ckpt_path,
+                model_version=self.args.zipformer_version,
+                feature_selection=self.args.upstream_feature_selection,
+                layer_wise=self.args.zipformer_layer_wise,
+                repeat_feature=self.args.zipformer_repeat_feature,
+                
+            ).to(self.args.device)
+        elif self.args.upstream == "wavlm_mvq":
+            model = Upstream(
+                ckpt_path,
+                model_version=self.args.wavlm_version,
+            ).to(self.args.device)
+        else:
+            model = Upstream(
+                ckpt = ckpt_path,
+                model_config = self.args.upstream_model_config,
+                refresh = upstream_refresh,
+            ).to(self.args.device)
 
         if is_initialized() and get_rank() == 0:
             torch.distributed.barrier()

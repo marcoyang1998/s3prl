@@ -105,6 +105,10 @@ def hubert_large_ll60k(refresh=False, legacy=False, **kwargs):
         kwargs[
             "ckpt"
         ] = "https://huggingface.co/s3prl/converted_ckpts/resolve/main/hubert_large_ll60k.pt"
+        import os
+        local_ckpt = "/mnt/workspace/xiaoyu/models/544f5b47ce48ad4c05bc671e6e1ee1a077f5804393136a526c40d78719a314ee.hubert_large_ll60k.pt"
+        if os.path.exists(local_ckpt):
+            kwargs["ckpt"] = local_ckpt
     return hubert_custom(refresh=refresh, legacy=legacy, **kwargs)
 
 

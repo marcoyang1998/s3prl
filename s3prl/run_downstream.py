@@ -11,7 +11,8 @@ from argparse import Namespace
 from torch.distributed import is_initialized, get_world_size
 
 from s3prl import hub
-from s3prl.downstream.runner import Runner
+# from s3prl.downstream.runner_zipformer import Runner
+from downstream.runner_zipformer2 import Runner
 from s3prl.utility.helper import backup, get_time_tag, hack_isinstance, is_leader_process, override
 
 from huggingface_hub import HfApi, HfFolder
@@ -83,6 +84,10 @@ def get_downstream_args():
     parser.add_argument('--cache_dir', help='The cache directory for pretrained model downloading')
     parser.add_argument('--verbose', action='store_true', help='Print model infomation')
     parser.add_argument('--disable_cudnn', action='store_true', help='Disable CUDNN')
+    
+    # zipformer options
+    parser.add_argument('--learnable_uni_weight', default=False, type=bool)
+    parser.add_argument('--use_soft_prompt', default=True, type=bool)
 
     args = parser.parse_args()
     backup_files = []

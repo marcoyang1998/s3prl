@@ -23,8 +23,8 @@ from typing import List, Optional, Tuple, Union
 import logging
 import torch
 import random
-from .encoder_interface import EncoderInterface
-from .scaling import (
+from s3prl.upstream.zipformer.encoder_interface import EncoderInterface
+from s3prl.upstream.zipformer.scaling import (
     Balancer,
     BiasNorm,
     Dropout2,
@@ -327,11 +327,12 @@ class Zipformer2(EncoderInterface):
         else:
             attn_mask = self._get_attn_mask(x, chunk_size, left_context_chunks)
 
+        all_hidden_states = [] # stores each layer's output
         for i, module in enumerate(self.encoders):
             ds = self.downsampling_factor[i]
             x = convert_num_channels(x, self.encoder_dim[i])
 
-            x = module(
+            x, hidden_states = module(
                 x,
                 chunk_size=chunk_size,
                 feature_mask=feature_masks[i],
@@ -341,8 +342,11 @@ class Zipformer2(EncoderInterface):
                     else src_key_padding_mask[..., ::ds]
                 ),
                 attn_mask=attn_mask,
+                return_middle_out=return_middle_out,
             )
             outputs.append(x)
+            if return_middle_out:
+                all_hidden_states += hidden_states
 
         # if the last output has the largest dimension, x will be unchanged,
         # it will be the same as outputs[-1].  Otherwise it will be concatenated
@@ -363,7 +367,7 @@ class Zipformer2(EncoderInterface):
         else:
             lengths = x_lens
         if return_middle_out:
-            return x, lengths, outputs
+            return x, lengths, all_hidden_states
         else:
             return x, lengths
 
@@ -1054,7 +1058,8 @@ class Zipformer2Encoder(nn.Module):
         feature_mask: Union[Tensor, float] = 1.0,
         attn_mask: Optional[Tensor] = None,
         src_key_padding_mask: Optional[Tensor] = None,
-    ) -> Tensor:
+        return_middle_out: bool = True,
+    ) -> Tuple[Tensor, List[Tensor]]:
         r"""Pass the input through the encoder layers in turn.
 
         Args:
@@ -1067,15 +1072,18 @@ class Zipformer2Encoder(nn.Module):
                  True means masked position. May be None.
             src_key_padding_mask:  the mask for padding, of shape (batch_size, seq_len); True means
                  masked position.  May be None.
+            return_middle_out: This is only compatibility with the DownsampledZipformer2Encoder, has no 
+                 effect on the output
 
-        Returns: a Tensor with the same shape as src.
+        Returns: a Tensor with the same shape as src. Also the a list of intermediate features
         """
         pos_emb = self.encoder_pos(src)
         output = src
 
         if not torch.jit.is_scripting() and not torch.jit.is_tracing():
             output = output * feature_mask
-
+        
+        middle_out = []
         for i, mod in enumerate(self.layers):
             output = mod(
                 output,
@@ -1084,11 +1092,12 @@ class Zipformer2Encoder(nn.Module):
                 attn_mask=attn_mask,
                 src_key_padding_mask=src_key_padding_mask,
             )
+            middle_out.append(output)
 
             if not torch.jit.is_scripting() and not torch.jit.is_tracing():
                 output = output * feature_mask
 
-        return output
+        return output, middle_out
 
     def streaming_forward(
         self,
@@ -1096,7 +1105,8 @@ class Zipformer2Encoder(nn.Module):
         states: List[Tensor],
         left_context_len: int,
         src_key_padding_mask: Tensor,
-    ) -> Tuple[Tensor, List[Tensor]]:
+        return_middle_out: bool = True,
+    ) -> Tuple[Tensor, List[Tensor], List[Tensor]]:
         r"""Pass the input through the encoder layers in turn.
 
         Args:
@@ -1115,6 +1125,7 @@ class Zipformer2Encoder(nn.Module):
         pos_emb = self.encoder_pos(src, left_context_len)
         output = src
 
+        middle_out = []
         new_states = []
         for i, mod in enumerate(self.layers):
             (
@@ -1153,8 +1164,9 @@ class Zipformer2Encoder(nn.Module):
                 new_cached_conv1,
                 new_cached_conv2,
             ]
+            middle_out.append(output)
 
-        return output, new_states
+        return output, new_states, middle_out
 
 
 class BypassModule(nn.Module):
@@ -1240,7 +1252,8 @@ class DownsampledZipformer2Encoder(nn.Module):
         feature_mask: Union[Tensor, float] = 1.0,
         attn_mask: Optional[Tensor] = None,
         src_key_padding_mask: Optional[Tensor] = None,
-    ) -> Tensor:
+        return_middle_out: Optional[bool] = False,
+    ) -> Tuple[Tensor, List[Tensor]]:
         r"""Downsample, go through encoder, upsample.
 
         Args:
@@ -1261,7 +1274,7 @@ class DownsampledZipformer2Encoder(nn.Module):
         if attn_mask is not None:
             attn_mask = attn_mask[::ds, ::ds]
 
-        src = self.encoder(
+        src, all_hidden_states = self.encoder(
             src,
             chunk_size=chunk_size // ds,
             feature_mask=feature_mask,
@@ -1271,8 +1284,12 @@ class DownsampledZipformer2Encoder(nn.Module):
         src = self.upsample(src)
         # remove any extra frames that are not a multiple of downsample_factor
         src = src[: src_orig.shape[0]]
+        if return_middle_out:
+            all_hidden_states = [self.upsample(states)[: src_orig.shape[0]] for states in all_hidden_states]
+        else:
+            all_hidden_states = None
 
-        return self.out_combiner(src_orig, src)
+        return self.out_combiner(src_orig, src), all_hidden_states
 
     def streaming_forward(
         self,
@@ -1280,7 +1297,8 @@ class DownsampledZipformer2Encoder(nn.Module):
         states: List[Tensor],
         left_context_len: int,
         src_key_padding_mask: Tensor,
-    ) -> Tuple[Tensor, List[Tensor]]:
+        return_middle_out: bool = False,
+    ) -> Tuple[Tensor, List[Tensor], list[Tensor]]:
         r"""Downsample, go through encoder, upsample, in streaming forward mode.
 
         Args:
@@ -1298,7 +1316,7 @@ class DownsampledZipformer2Encoder(nn.Module):
         src_orig = src
         src = self.downsample(src)
 
-        src, new_states = self.encoder.streaming_forward(
+        src, new_states, all_hidden_states = self.encoder.streaming_forward(
             src,
             states=states,
             left_context_len=left_context_len,
@@ -1307,8 +1325,12 @@ class DownsampledZipformer2Encoder(nn.Module):
         src = self.upsample(src)
         # remove any extra frames that are not a multiple of downsample_factor
         src = src[: src_orig.shape[0]]
+        if return_middle_out:
+            all_hidden_states = [self.upsample(states) for states in all_hidden_states]
+        else:
+            all_hidden_states = None
 
-        return self.out_combiner(src_orig, src), new_states
+        return self.out_combiner(src_orig, src), new_states, all_hidden_states
 
 
 class SimpleDownsample(torch.nn.Module):
@@ -2434,10 +2456,38 @@ def _test_zipformer_main(causal: bool = False):
     )
     f  # to remove flake8 warnings
 
+def _test_zipformer_middle_out(causal: bool):
+    logging.info(f"Checking zipformer causal={causal}")
+    batch_size = 5
+    seq_len = 48
+    # Just make sure the forward pass runs.
+
+    model = Zipformer2(
+        encoder_dim=(64, 64, 86, 64),
+        downsampling_factor=(1, 2,4,2),
+        num_encoder_layers=(2,2,3,2),
+        encoder_unmasked_dim=(48, 48, 64, 48),
+        feedforward_dim=(192, 192, 256, 192),
+        num_heads=(4, 4, 4, 4),
+        causal=causal
+    )
+    # Just make sure the forward pass runs.
+    x = torch.randn(seq_len, batch_size, 64)
+    x_lens = torch.full((batch_size,), seq_len, dtype=torch.int64)
+    
+    x_out, x_out_lens, all_hidden_states = model(
+        x, x_lens, return_middle_out=True
+    )
+    for states in all_hidden_states:
+        print(states.shape)
+    
+    
 
 if __name__ == "__main__":
     logging.getLogger().setLevel(logging.INFO)
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
+    _test_zipformer_middle_out(False)
+    _test_zipformer_middle_out(True)
     _test_zipformer_main(False)
     _test_zipformer_main(True)
