@@ -31,6 +31,8 @@ def wavlm_url(ckpt, refresh=False, *args, **kwargs):
         ckpt (str): URL
         refresh (bool): whether to download ckpt/config again if existed
     """
+    if os.path.isfile(ckpt):
+        return wavlm_local(ckpt, *args, **kwargs)
     return wavlm_local(_urls_to_filepaths(ckpt, refresh=refresh), *args, **kwargs)
 
 
@@ -71,8 +73,12 @@ def wavlm_large(refresh=False, *args, **kwargs):
     The Large model
         refresh (bool): whether to download ckpt/config again if existed
     """
+    # kwargs[
+    #     "ckpt"
+    # ] = "https://huggingface.co/s3prl/converted_ckpts/resolve/main/wavlm_large.pt"
+    
     kwargs[
         "ckpt"
-    ] = "https://huggingface.co/s3prl/converted_ckpts/resolve/main/wavlm_large.pt"
+    ] = "/mnt/workspace/xiaoyu/models/superb/wavlm_large.pt"
 
     return wavlm_url(refresh=refresh, *args, **kwargs)
