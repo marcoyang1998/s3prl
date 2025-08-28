@@ -134,17 +134,24 @@ class DownstreamExpert(nn.Module):
                 2. sample_rate == 16000
                 3. directly loaded by torchaudio
         """
-
+        
 
         data_split = self.datarc[split]
 
         # load dataset
         if data_split not in self.batch_itr:
-            
+            from torch.distributed import is_initialized, get_world_size, get_rank
             # dataset will truncate the input wav according to model's max_position
             self.task.load_dataset(split=data_split, max_feature_len=self.max_positions)
             
             # it must not have invalid_inputs due to truncation
+            if is_initialized():
+                num_shards = get_world_size()
+                shard_id = get_rank()
+            else:
+                num_shards = 1
+                shard_id = 0
+            print(f"Rank: {shard_id}/{num_shards}")
             self.batch_itr[data_split] = self.task.get_batch_iterator(
                 self.task.dataset(data_split),
                 max_tokens=self.datarc['max_tokens'],
@@ -152,6 +159,11 @@ class DownstreamExpert(nn.Module):
                 num_workers=self.datarc['num_workers'],
                 ignore_invalid_inputs = False,
                 epoch=epoch+1,
+                # 关键的分布式参数
+                num_shards=num_shards,      # GPU数量
+                shard_id=shard_id,          # 当前GPU的rank
+                seed=42,                    # 固定种子确保可重现性
+                disable_iterator_cache=True, # 禁用缓存确保每个epoch数据不同
             )
 
         # # fairseq's dataloader
