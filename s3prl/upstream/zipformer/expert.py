@@ -2,7 +2,7 @@
 
 # -*- coding: utf-8 -*- #
 """*********************************************************************************************"""
-#   FileName     [ upstream/hubert/expert.py ]
+#   FileName     [ upstream/zipformer/expert.py ]
 #   Synopsis     [ the HuBERT wrapper ]
 #   Author       [ Kushal Lakhotia ]
 """*********************************************************************************************"""
@@ -31,25 +31,31 @@ class ZipformerUpstreamExpert(UpstreamBase):
         feature_selection: str = "last_hidden_state",
         layer_wise: bool = False,
         repeat_feature: bool = False,
+        use_conv_features: bool = False,
+        normalize_fbank: bool = False,
         **kwargs
     ):
         super().__init__(**kwargs)
-        assert feature_selection in ["last_hidden_state", "hidden_states"]
+        assert feature_selection in ["last_hidden_state", "hidden_states"], feature_selection
         if layer_wise:
             assert feature_selection == "hidden_states", "Layerwise weighted sum is only possible when using hidden_states"
+        if repeat_feature:
+            logging.info(f"Repeat the features to match the final output dimension!")
         model = get_model(
-            model_version=model_version, layer_wise=layer_wise, repeat_feature=repeat_feature,
+            model_version=model_version, layer_wise=layer_wise, repeat_feature=repeat_feature, normalize_fbank=normalize_fbank
         )
         self.model = model
         self.extractor = Fbank(FbankConfig(num_mel_bins=128))
         
         if ckpt:
+            logging.info(f"Loading from {ckpt}")
             weights = torch.load(ckpt)["model"]
             weights = self.modify_state_dict(weights)
             self.model.load_state_dict(weights, strict=True)
         
         self.feature_selection = feature_selection
         self.repeat_feature = repeat_feature
+        self.use_conv_features = use_conv_features
         
     @cached_property
     def kaldifeat_fbank(self):
@@ -104,11 +110,13 @@ class ZipformerUpstreamExpert(UpstreamBase):
         device = next(self.parameters()).device
         
         x, x_lens = self.compute_fbank_kaldifeat(wavs, device)
-        outputs = self.model(
-            x,
-            x_lens,
-            return_middle_out=True if self.feature_selection == "hidden_states" else False,
-        )
+        with torch.cuda.amp.autocast(enabled=True):
+            outputs = self.model(
+                x,
+                x_lens,
+                return_middle_out=True if self.feature_selection == "hidden_states" else False,
+                return_conv_feat=self.use_conv_features,
+            )
         if len(outputs) == 2:
             encoder_out, encoder_out_lens = outputs
             return {
