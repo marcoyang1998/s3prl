@@ -1,7 +1,7 @@
 #!/usr/local/bin bash
 
 # basic config
-covo_root="root directory of covost (ex. /Drive/cv-corpus-6.1-2020-12-11)"
+covo_root="/cpfs02/shared/speechllm/xiaoyu/covost2/"
 src_lang=en
 tgt_lang=de
 
@@ -19,10 +19,10 @@ fi
 
 tar -zxvf covost_v2.${src_lang}_${tgt_lang}.tsv.tar.gz -C $tsv_dir
 
-python covost/get_covost_splits.py \
-    --version 2 --src-lang $src_lang --tgt-lang $tgt_lang \
-    --root $tsv_dir \
-    --cv-tsv $covo_root/$src_lang/validated.tsv
+# python covost/get_covost_splits.py \
+#     --version 2 --src-lang $src_lang --tgt-lang $tgt_lang \
+#     --root $tsv_dir \
+#     --cv-tsv $covo_root/$src_lang/validated.tsv
 
 # data config
 dataset=covost_${src_lang}_${tgt_lang}

@@ -28,7 +28,7 @@ downstream_expert:
   datarc:
     file_path: /cpfs02/shared/speechllm/superb_data/Voxceleb1
     meta_data: ./downstream/voxceleb1/veri_test_class.txt
-    num_workers: 12
+    num_workers: 8
     train_batch_size: 256
     eval_batch_size: 1
     max_timestep: 128000
