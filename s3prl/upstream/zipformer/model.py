@@ -273,6 +273,15 @@ def get_model(
         params.feedforward_dim = "3072,3072,3072,3072,3072,3072"
         params.encoder_dim = "1024,1024,1024,1024,1024,1024"
         params.encoder_unmasked_dim = "512,512,512,512,512,512"
+    elif model_version == "316m_uniform_v2_out_ds_1":
+        params.output_downsampling_factor = 1 
+        params.downsampling_factor = "1,2,4,8,4,2,1"
+        params.num_encoder_layers = "1,2,2,3,1,1,1"
+        params.feedforward_dim = "3072,3072,3072,3072,3072,3072,3072"
+        params.encoder_dim = "1024,1024,1024,1024,1024,1024,1024"
+        params.encoder_unmasked_dim = "512,512,512,512,512,512,512"
+        params.cnn_module_kernel = "31,31,15,15,15,31,31"
+        params.num_heads = "8,8,8,8,8,8,8"
     elif model_version == "316m_uniform_less_ds":
         params.downsampling_factor = "1,2,2,4,2,2"
         params.num_encoder_layers = "1,2,2,3,2,1"

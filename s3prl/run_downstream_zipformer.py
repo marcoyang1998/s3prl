@@ -27,7 +27,7 @@ def get_downstream_args():
 
     # distributed training
     parser.add_argument('--backend', default='nccl', help='The backend for distributed training')
-    parser.add_argument('--local_rank', type=int,
+    parser.add_argument('--local-rank', type=int,
                         help=f'The GPU id this process should use while distributed training. \
                                None when not launched by torch.distributed.launch')
 
@@ -89,6 +89,8 @@ def get_downstream_args():
     parser.add_argument('--zipformer_version', default="95m", type=str)
     parser.add_argument('--zipformer_layer_wise', action='store_true', help="Use the layerwise feature")
     parser.add_argument('--zipformer_repeat_feature', action='store_true', help="Repeat the features")
+    parser.add_argument('--zipformer_use_conv_features', action='store_true', help="Add the convolution features to the hidden states")
+    parser.add_argument('--zipformer_normalize_fbank', action='store_true', help="Normalize the fbank features before feeding into the model, utterance-wise")
     
     # wavlm MVQ related
     parser.add_argument('--wavlm_version', default="base", type=str)
