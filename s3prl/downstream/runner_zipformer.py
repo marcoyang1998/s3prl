@@ -163,7 +163,8 @@ class Runner():
                 feature_selection=self.args.upstream_feature_selection,
                 layer_wise=self.args.zipformer_layer_wise,
                 repeat_feature=self.args.zipformer_repeat_feature,
-                
+                use_conv_features=self.args.zipformer_use_conv_features,
+                normalize_fbank=self.args.zipformer_normalize_fbank,
             ).to(self.args.device)
         elif self.args.upstream == "wavlm_mvq":
             model = Upstream(
@@ -316,6 +317,7 @@ class Runner():
                     global_step = pbar.n + 1
 
                     wavs = [torch.FloatTensor(wav).to(self.args.device) for wav in wavs]
+                    # print(f"Batch id: {batch_id}: {wavs[0]}, batch size: {len(wavs)}")
 
                     with torch.cuda.amp.autocast(enabled=amp):
                         if self.upstream.trainable:
@@ -489,7 +491,7 @@ class Runner():
         for batch_id, (wavs, *others) in enumerate(tqdm(dataloader, dynamic_ncols=True, desc=split, total=evaluate_steps)):
             if batch_id > evaluate_steps:
                 break
-
+            
             wavs = [torch.FloatTensor(wav).to(self.args.device) for wav in wavs]
             with torch.no_grad():
                 features = self.upstream.model(wavs)

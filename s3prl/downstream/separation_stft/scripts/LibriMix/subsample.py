@@ -37,7 +37,8 @@ def main():
     print("Selecting {} utts from {} utts".format(len(uttlist), num_utt_ori))
 
     # mix_both, mix_clean, mix_single, noise, s1, s2
-    for dset in ["mix_both", "mix_clean", "mix_single", "noise", "s1", "s2"]:
+    # for dset in ["mix_both", "mix_clean", "mix_single", "noise", "s1", "s2"]:
+    for dset in ["mix_clean","noise", "s1", "s2"]:
         src_dset, tgt_dset = "{}/{}".format(args.src_dir, dset), "{}/{}".format(args.tgt_dir, dset)
         os.makedirs(tgt_dset)
         with open("{}/utt2spk".format(tgt_dset), 'w') as fh:

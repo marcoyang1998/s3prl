@@ -221,7 +221,8 @@ import jiwer
 import torch
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Tokenizer, Wav2Vec2Processor
     
-ASR_PRETRAINED_MODEL = "facebook/wav2vec2-large-960h-lv60-self"
+# ASR_PRETRAINED_MODEL = "facebook/wav2vec2-large-960h-lv60-self"
+ASR_PRETRAINED_MODEL = "/cpfs02/user/housiyuan/xiaoyu/models/superb/wav2vec2-large-960h-lv60-self"
 
 def load_asr_model(device):
     """Load model"""
@@ -259,7 +260,9 @@ def calculate_measures(groundtruth, transcription):
     #cer = ed.eval(transcription, groundtruth) / len(groundtruth)
     # c_result = jiwer.compute_measures([c for c in groundtruth if c != " "], [c for c in transcription if c != " "])
     c_result = jiwer.cer(groundtruth, transcription, return_dict=True)
+    #c_result = jiwer.cer(groundtruth, transcription)
     w_result = jiwer.compute_measures(groundtruth, transcription)
+    # w_result = jiwer.wer(groundtruth, transcription)
 
     return c_result, w_result, groundtruth, transcription
 

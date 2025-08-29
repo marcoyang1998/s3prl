@@ -32,14 +32,14 @@ from .dataset import SeparationDataset
 from asteroid.metrics import get_metrics
 from .loss import MSELoss, SISDRLoss
 
-device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+# device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 def match_length(feat_list, length_list):
     assert len(feat_list) == len(length_list)
     bs = len(length_list)
     new_feat_list = []
     for i in range(bs):
-        assert abs(feat_list[i].size(0) - length_list[i]) < 5
+        assert abs(feat_list[i].size(0) - length_list[i]) <= 5
         if feat_list[i].size(0) == length_list[i]:
             new_feat_list.append(feat_list[i])
         elif feat_list[i].size(0) > length_list[i]:
@@ -253,7 +253,7 @@ class DownstreamExpert(nn.Module):
             loss:
                 the loss to be optimized, should not be detached
         """
-        
+        device = next(self.parameters()).device
         # match the feature length to STFT feature length
         features = match_length(features, feat_length)
         features = pack_sequence(features)
@@ -275,7 +275,7 @@ class DownstreamExpert(nn.Module):
                 win_length=self.datarc['win_length'], 
                 window=self.datarc['window'], 
                 center=self.datarc['center'],
-                length=wav_length[0])) for stft_mat in predict_stfts_np]
+                length=wav_length[0].cpu())) for stft_mat in predict_stfts_np]
             predict_srcs_np = np.stack(predict_srcs_np, 0)
             gt_srcs_np = torch.cat(target_wav_list, 0).data.cpu().numpy()
             mix_np = source_wav.data.cpu().numpy()
