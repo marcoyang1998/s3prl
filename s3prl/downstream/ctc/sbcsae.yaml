@@ -36,11 +36,11 @@ specaug:
 downstream_expert:
   corpus:                                 
     name: 'sbcsae'                   # Specify corpus
-    path: '/work/harry87122/dataset/SBCSAE/wav'
+    path: '/cpfs02/shared/speechllm/superb_data/SBCSAE-preprocess/SBCSAE/wav'
 
-    train: ['/work/harry87122/s3prl/s3prl/data/sbcsae/train.tsv']
-    dev: ['/work/harry87122/s3prl/s3prl/data/sbcsae/dev.tsv']
-    test: ['/work/harry87122/s3prl/s3prl/data/sbcsae/test.tsv']
+    train: ['/cpfs02/shared/speechllm/superb_data/SBCSAE-preprocess/SBCSAE/transcript/train.tsv']
+    dev: ['/cpfs02/shared/speechllm/superb_data/SBCSAE-preprocess/SBCSAE/transcript/dev.tsv']
+    test: ['/cpfs02/shared/speechllm/superb_data/SBCSAE-preprocess/SBCSAE/transcript/test.tsv']
 
     bucketing: True                       # Enable/Disable bucketing 
     batch_size: 16

@@ -26,7 +26,7 @@ downstream_expert:
     center: True
 
   loaderrc:
-    num_workers: 4
+    num_workers: 8
     train_batchsize: 8
     eval_batchsize: 1
     train_dir: ./downstream/separation_stft/datasets/Libri2Mix/wav16k/min/train-100
