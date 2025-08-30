@@ -163,10 +163,15 @@ class DownstreamExpert(nn.Module):
         self.register_buffer("best_score", torch.ones(1) * -10000)
 
     def _get_train_dataloader(self, dataset):
+        from torch.distributed import is_initialized
+        from torch.utils.data import DistributedSampler
+        
+        sampler = DistributedSampler(dataset) if is_initialized() else None
         return DataLoader(
             dataset,
             batch_size=self.loaderrc["train_batchsize"],
-            shuffle=True,
+            shuffle=(sampler is None),
+            sampler=sampler,
             num_workers=self.loaderrc["num_workers"],
             drop_last=False,
             pin_memory=True,
