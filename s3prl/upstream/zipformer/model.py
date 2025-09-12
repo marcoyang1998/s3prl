@@ -235,6 +235,15 @@ def get_model(
         params.feedforward_dim = "1536,1536,1536,1536,1536,1536"
         params.encoder_dim = "640,640,640,640,640,640"
         params.encoder_unmasked_dim = "256,256,256,256,256,256"
+    elif model_version == "95m_uniform_v2_out_ds_1":
+        params.output_downsampling_factor = 1
+        params.downsampling_factor = "1,2,4,8,4,2,1"
+        params.num_encoder_layers = "1,2,3,3,1,1,1"
+        params.feedforward_dim = "1536,1536,1536,1536,1536,1536,1536"
+        params.encoder_dim = "512,512,512,512,512,512,512"
+        params.encoder_unmasked_dim = "256,256,256,256,256,256,256"
+        params.num_heads = "8,8,8,8,8,8,8"
+        params.cnn_module_kernel = "31,31,15,15,15,31,31"
     elif model_version == "95m_uniform_out_ds_1":
         params.output_downsampling_factor = 1
         params.downsampling_factor = "1,2,4,8,4,2"
@@ -273,6 +282,14 @@ def get_model(
         params.feedforward_dim = "3072,3072,3072,3072,3072,3072"
         params.encoder_dim = "1024,1024,1024,1024,1024,1024"
         params.encoder_unmasked_dim = "512,512,512,512,512,512"
+    elif model_version == "316m_uniform_v2":
+        params.downsampling_factor = "1,2,4,8,4,2,1"
+        params.num_encoder_layers = "1,2,2,3,1,1,1"
+        params.feedforward_dim = "3072,3072,3072,3072,3072,3072,3072"
+        params.encoder_dim = "1024,1024,1024,1024,1024,1024,1024"
+        params.encoder_unmasked_dim = "512,512,512,512,512,512,512"
+        params.cnn_module_kernel = "31,31,15,15,15,31,31"
+        params.num_heads = "8,8,8,8,8,8,8"
     elif model_version == "316m_uniform_v2_out_ds_1":
         params.output_downsampling_factor = 1 
         params.downsampling_factor = "1,2,4,8,4,2,1"
@@ -369,6 +386,23 @@ def get_model(
         params.feedforward_dim = "2048,2048,2048,2048,2048,2048"
         params.encoder_dim = "768,768,768,768,768,768"
         params.encoder_unmasked_dim = "512,512,512,512,512,512"
+    elif model_version == "600m_uniform":
+        params.downsampling_factor = "1,2,4,8,4,2,1"
+        params.num_encoder_layers = "1,2,3,4,1,1,1"
+        params.feedforward_dim = "3840,3840,3840,3840,3840,3840,3840"
+        params.encoder_dim = "1280,1280,1280,1280,1280,1280,1280"
+        params.encoder_unmasked_dim = "768,768,768,768,768,768,768"
+        params.cnn_module_kernel = "31,31,15,15,15,31,31"
+        params.num_heads = "8,8,8,8,8,8,8"
+    elif model_version == "600m_uniform_out_ds_1":
+        params.output_downsampling_factor = 1
+        params.downsampling_factor = "1,2,4,8,4,2,1"
+        params.num_encoder_layers = "1,2,3,4,1,1,1"
+        params.feedforward_dim = "3840,3840,3840,3840,3840,3840,3840"
+        params.encoder_dim = "1280,1280,1280,1280,1280,1280,1280"
+        params.encoder_unmasked_dim = "768,768,768,768,768,768,768"
+        params.cnn_module_kernel = "31,31,15,15,15,31,31"
+        params.num_heads = "8,8,8,8,8,8,8"
     elif model_version == "620m_uniform_out_ds_1":
         params.output_downsampling_factor = 1
         params.downsampling_factor = "1,2,4,2,1"

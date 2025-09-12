@@ -9,6 +9,7 @@ runner:
   max_keep: 1
   eval_dataloaders:
     - dev
+    - test
 
 optimizer:
   name: TorchOptim
@@ -125,10 +126,10 @@ downstream_expert:
   save_best_on:
     - dev
 
-  metric_higher_better: True
+  metric_higher_better: False
   metric:  # The first metric will be used to save checkpoint
-    - slot_type_f1
     - slot_value_cer
+    - slot_type_f1
     - slot_value_wer
     - slot_edit_f1_full
     - slot_edit_f1_part
