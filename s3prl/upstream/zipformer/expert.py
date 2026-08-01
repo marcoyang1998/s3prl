@@ -59,7 +59,10 @@ class ZipformerUpstreamExpert(UpstreamBase):
         
     @cached_property
     def kaldifeat_fbank(self):
-        device = next(self.model.parameters()).device
+        if torch.cuda.is_available():
+            device = torch.device("cuda")
+        else:
+            device = next(self.model.parameters()).device
         logging.info(f"Setting the fbank extractor's device to {device}")
         opts = kaldifeat.FbankOptions()
         opts.device = device
@@ -75,7 +78,8 @@ class ZipformerUpstreamExpert(UpstreamBase):
     def modify_state_dict(self, state_dict):
         new_state_dict = {}
         for k, v in state_dict.items():
-            if "encoder." in k or "encoder_embed." in k:
+            # if "encoder." in k or "encoder_embed." in k:
+            if k.startswith("encoder.") or k.startswith("encoder_embed"):
                 new_state_dict[k] = v
         return new_state_dict
         
@@ -110,13 +114,15 @@ class ZipformerUpstreamExpert(UpstreamBase):
         device = next(self.parameters()).device
         
         x, x_lens = self.compute_fbank_kaldifeat(wavs, device)
-        with torch.cuda.amp.autocast(enabled=True):
-            outputs = self.model(
-                x,
-                x_lens,
-                return_middle_out=True if self.feature_selection == "hidden_states" else False,
-                return_conv_feat=self.use_conv_features,
-            )
+        # with torch.cuda.amp.autocast(enabled=True):
+        
+        # TODO: enable autocast with dtype
+        outputs = self.model(
+            x,
+            x_lens,
+            return_middle_out=True if self.feature_selection == "hidden_states" else False,
+            return_conv_feat=self.use_conv_features,
+        )
         if len(outputs) == 2:
             encoder_out, encoder_out_lens = outputs
             return {

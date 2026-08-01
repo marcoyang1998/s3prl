@@ -7,7 +7,32 @@ from .subsampling import Conv2dSubsampling
 from .zipformer import Zipformer2
 from .scaling import ScheduledFloat
 
-from icefall.utils import AttributeDict, make_pad_mask
+def make_pad_mask(lengths: torch.Tensor, max_len: int = 0) -> torch.Tensor:
+    """
+    Args:
+      lengths:
+        A 1-D tensor containing sentence lengths.
+      max_len:
+        The length of masks.
+    Returns:
+      Return a 2-D bool tensor, where masked positions
+      are filled with `True` and non-masked positions are
+      filled with `False`.
+
+    >>> lengths = torch.tensor([1, 3, 2, 5])
+    >>> make_pad_mask(lengths)
+    tensor([[False,  True,  True,  True,  True],
+            [False, False, False,  True,  True],
+            [False, False,  True,  True,  True],
+            [False, False, False, False, False]])
+    """
+    assert lengths.ndim == 1, lengths.ndim
+    max_len = max(max_len, lengths.max())
+    n = lengths.size(0)
+    seq_range = torch.arange(0, max_len, device=lengths.device)
+    expaned_lengths = seq_range.unsqueeze(0).expand(n, max_len)
+
+    return expaned_lengths >= lengths.unsqueeze(-1)
 
 class ZipformerConfig:
     def __init__(self):
@@ -161,7 +186,7 @@ def _to_int_tuple(s: str):
     return tuple(map(int, s.split(",")))
 
 
-def get_encoder_embed(params: AttributeDict) -> nn.Module:
+def get_encoder_embed(params: ZipformerConfig) -> nn.Module:
     # encoder_embed converts the input of shape (N, T, num_features)
     # to the shape (N, (T - 7) // 2, encoder_dims).
     # That is, it does two things simultaneously:
@@ -177,7 +202,7 @@ def get_encoder_embed(params: AttributeDict) -> nn.Module:
     )
     return encoder_embed
 
-def get_encoder_model(params: AttributeDict) -> nn.Module:
+def get_encoder_model(params: ZipformerConfig) -> nn.Module:
     if params.layer_wise:
         from .zipformer_layer_wise import Zipformer2
     else:
@@ -299,7 +324,28 @@ def get_model(
         params.encoder_unmasked_dim = "512,512,512,512,512,512,512"
         params.cnn_module_kernel = "31,31,15,15,15,31,31"
         params.num_heads = "8,8,8,8,8,8,8"
+    elif model_version == "327m_uniform_v2":
+        # note that this version has the same config as 316m_uniform_v2
+        # it's just an alias
+        params.downsampling_factor = "1,2,4,8,4,2,1"
+        params.num_encoder_layers = "1,2,2,3,1,1,1"
+        params.feedforward_dim = "3072,3072,3072,3072,3072,3072,3072"
+        params.encoder_dim = "1024,1024,1024,1024,1024,1024,1024"
+        params.encoder_unmasked_dim = "512,512,512,512,512,512,512"
+        params.cnn_module_kernel = "31,31,15,15,15,31,31"
+        params.num_heads = "8,8,8,8,8,8,8"
     elif model_version == "316m_uniform_v2_out_ds_1":
+        params.output_downsampling_factor = 1 
+        params.downsampling_factor = "1,2,4,8,4,2,1"
+        params.num_encoder_layers = "1,2,2,3,1,1,1"
+        params.feedforward_dim = "3072,3072,3072,3072,3072,3072,3072"
+        params.encoder_dim = "1024,1024,1024,1024,1024,1024,1024"
+        params.encoder_unmasked_dim = "512,512,512,512,512,512,512"
+        params.cnn_module_kernel = "31,31,15,15,15,31,31"
+        params.num_heads = "8,8,8,8,8,8,8"
+    elif model_version == "327m_uniform_v2_out_ds_1":
+        # note that this version has the same config as 327m_uniform_v2_out_ds_1
+        # it's just an alias
         params.output_downsampling_factor = 1 
         params.downsampling_factor = "1,2,4,8,4,2,1"
         params.num_encoder_layers = "1,2,2,3,1,1,1"

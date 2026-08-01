@@ -126,6 +126,7 @@ class S3PRLUpstream(nn.Module):
             hs = self.upstream(get_pseudo_wavs())["hidden_states"]
         self.upstream.train()
         self._num_layers = len(hs)
+        print(f"The upstream model has {len(hs)} layers.")
 
         self._hidden_sizes = []
         for h in hs:
